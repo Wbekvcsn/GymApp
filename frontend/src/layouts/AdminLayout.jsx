@@ -3,6 +3,7 @@ import { Navigate, Outlet } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import './AdminLayout.css';
 
+
 function AdminLayout() {
     const token = localStorage.getItem('adminToken');
 

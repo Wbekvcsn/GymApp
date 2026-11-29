@@ -4,6 +4,8 @@ const {adminRegisterValidation,adminLoginValidation} = require('../validation/ad
 const adminMiddleware = require('../middlewares/adminMiddleware');
 const adminRoute=express.Router();
 const { changeAdminPassword } = require('../controller/adminController');
+const adminReviewController = require('../controller/adminReviewController');
+const trainerController = require('../controller/trainerController');
 
 const { adminChangePasswordValidation } = require('../validation/adminValidation');
 adminRoute.post('/register',adminRegisterValidation,adminRegister);
@@ -54,6 +56,15 @@ adminRoute.put(
     adminChangePasswordValidation,
     changeAdminPassword
 );
+// Review management (Admin only)
+adminRoute.get('/reviews', adminMiddleware, adminReviewController.getAllReviews);
+adminRoute.delete('/reviews/:id', adminMiddleware, adminReviewController.deleteReview);
 adminRoute.post('/logout', adminMiddleware, adminLogout);
+// Trainer management (Admin only)
+adminRoute.post('/trainers', adminMiddleware, trainerController.addTrainer);
+
+adminRoute.put('/trainers/:id', adminMiddleware, trainerController.updateTrainer);
+
+adminRoute.patch('/trainers/:id/deactivate', adminMiddleware, trainerController.deactivateTrainer);
 
 module.exports=adminRoute;

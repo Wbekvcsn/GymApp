@@ -7,7 +7,9 @@ import {
     CreditCard,
     Dumbbell,
     Settings,
-    LogOut
+    LogOut,
+    MessageSquare,
+    UserRound
 } from 'lucide-react';
 
 import API from '../services/api';
@@ -47,6 +49,16 @@ function Sidebar() {
             name: 'Payments',
             path: '/payments',
             icon: CreditCard
+        },
+        {
+             name: 'Reviews',
+             path: '/reviews',
+             icon: MessageSquare
+        },
+        {
+            name: 'Trainers',
+            path: '/trainers',
+            icon: UserRound
         }
     ];
 

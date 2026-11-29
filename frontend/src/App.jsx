@@ -9,6 +9,8 @@ import Payments from './pages/payments';
 import MembershipPlans from './pages/membershipPlans';
 import Members from './pages/members';
 import Settings from './pages/settings';
+import Reviews from './pages/Reviews';
+import Trainers from './pages/Trainers';
 
 function App() {
     return (
@@ -24,6 +26,8 @@ function App() {
                     <Route path="/members" element={< Members />} />
                     <Route path="/membership-plans" element={<MembershipPlans />} />
                     <Route path="/payments" element={<Payments />} />
+                    <Route path="/reviews" element={<Reviews />} />
+                    <Route path="/trainers" element={<Trainers />} />
                     <Route path="/settings" element={< Settings />} />
                 </Route>
 

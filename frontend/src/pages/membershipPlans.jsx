@@ -6,7 +6,12 @@ import {
     Power,
     RefreshCw,
     X,
-    Dumbbell
+    Dumbbell,
+    CalendarDays,
+    IndianRupee,
+    CheckCircle2,
+    Clock3,
+    Sparkles
 } from 'lucide-react';
 
 import API from '../services/api';
@@ -30,14 +35,14 @@ function MembershipPlans() {
     const [formData, setFormData] = useState(initialForm);
     const [saving, setSaving] = useState(false);
 
-    // Fetch all membership plans
+    // Fetch membership plans
     const fetchPlans = async () => {
         try {
             setLoading(true);
             setError('');
 
             const response = await API.get('/admin/membership-plans');
-console.log('Membership Plans API Response:', response.data);
+
             const result = response.data.data;
 
             setPlans(
@@ -45,7 +50,10 @@ console.log('Membership Plans API Response:', response.data);
                     ? result
                     : result?.plans || response.data.plans || []
             );
+
         } catch (err) {
+            console.error('Fetch Plans Error:', err);
+
             setError(
                 err.response?.data?.message ||
                 'Failed to fetch membership plans'
@@ -59,17 +67,21 @@ console.log('Membership Plans API Response:', response.data);
         fetchPlans();
     }, []);
 
-    // Update form fields
+    // Plan statistics
+    const activePlans = plans.filter(plan => plan.isActive).length;
+    const inactivePlans = plans.length - activePlans;
+
+    // Form input handler
     const handleChange = (e) => {
         const { name, value } = e.target;
 
-        setFormData((prev) => ({
+        setFormData(prev => ({
             ...prev,
             [name]: value
         }));
     };
 
-    // Open form for adding a plan
+    // Open create form
     const handleAddPlan = () => {
         setEditingPlan(null);
         setFormData(initialForm);
@@ -78,7 +90,7 @@ console.log('Membership Plans API Response:', response.data);
         setShowForm(true);
     };
 
-    // Open form for editing a plan
+    // Open edit form
     const handleEditPlan = (plan) => {
         setEditingPlan(plan);
 
@@ -94,9 +106,24 @@ console.log('Membership Plans API Response:', response.data);
         setShowForm(true);
     };
 
-    // Create or update membership plan
+    // Create or update plan
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        const duration = Number(formData.durationDays);
+        const price = Number(formData.price);
+
+        if (
+            !formData.durationDays ||
+            !formData.price ||
+            !Number.isFinite(duration) ||
+            !Number.isFinite(price) ||
+            duration <= 0 ||
+            price < 0
+        ) {
+            setError('Please enter a valid duration and price.');
+            return;
+        }
 
         try {
             setSaving(true);
@@ -105,20 +132,10 @@ console.log('Membership Plans API Response:', response.data);
 
             const payload = {
                 planName: formData.planName,
-                durationDays: Number(formData.durationDays),
-                price: Number(formData.price),
+                durationDays: duration,
+                price,
                 description: formData.description
             };
-
-            if (
-                !payload.durationDays ||
-                payload.durationDays <= 0 ||
-                payload.price < 0 ||
-                formData.durationDays === ''
-            ) {
-                setError('Enter a valid duration and price.');
-                return;
-            }
 
             if (editingPlan) {
                 await API.put(
@@ -149,10 +166,10 @@ console.log('Membership Plans API Response:', response.data);
         }
     };
 
-    // Deactivate a membership plan
+    // Deactivate plan
     const handleDeactivate = async (plan) => {
         const confirmed = window.confirm(
-            `Are you sure you want to deactivate the ${plan.planName} plan?`
+            `Deactivate the ${plan.planName} membership plan?`
         );
 
         if (!confirmed) return;
@@ -175,7 +192,7 @@ console.log('Membership Plans API Response:', response.data);
         }
     };
 
-    // Activate an inactive plan using the existing update API
+    // Activate plan
     const handleActivate = async (plan) => {
         try {
             setError('');
@@ -197,6 +214,7 @@ console.log('Membership Plans API Response:', response.data);
         }
     };
 
+    // Close form
     const handleCancel = () => {
         setShowForm(false);
         setEditingPlan(null);
@@ -207,11 +225,24 @@ console.log('Membership Plans API Response:', response.data);
     return (
         <div className="plans-page">
 
-            {/* Header */}
+            {/* Page Header */}
             <div className="plans-header">
-                <div>
-                    <h1>Membership Plans</h1>
-                    <p>Create and manage your gym membership plans.</p>
+                <div className="plans-heading">
+                    <div className="plans-heading-icon">
+                        <Dumbbell size={24} />
+                    </div>
+
+                    <div>
+                        <span className="plans-eyebrow">
+                            GYM MANAGEMENT
+                        </span>
+
+                        <h1>Membership Plans</h1>
+
+                        <p>
+                            Manage your gym subscriptions and pricing.
+                        </p>
+                    </div>
                 </div>
 
                 <div className="plans-header-actions">
@@ -220,7 +251,10 @@ console.log('Membership Plans API Response:', response.data);
                         onClick={fetchPlans}
                         disabled={loading}
                     >
-                        <RefreshCw size={16} />
+                        <RefreshCw
+                            size={17}
+                            className={loading ? 'refresh-spinning' : ''}
+                        />
                         Refresh
                     </button>
 
@@ -228,39 +262,91 @@ console.log('Membership Plans API Response:', response.data);
                         className="add-plan-btn"
                         onClick={handleAddPlan}
                     >
-                        <Plus size={18} />
-                        Add New Plan
+                        <Plus size={19} />
+                        Create New Plan
                     </button>
                 </div>
             </div>
 
-            {/* Messages */}
+            {/* Notifications */}
             {message && (
-                <div className="plans-success-message">
+                <div className="plans-alert plans-alert-success">
+                    <CheckCircle2 size={18} />
                     {message}
+                    <button onClick={() => setMessage('')}>
+                        <X size={17} />
+                    </button>
                 </div>
             )}
 
             {error && (
-                <div className="plans-error-message">
+                <div className="plans-alert plans-alert-error">
                     {error}
+                    <button onClick={() => setError('')}>
+                        <X size={17} />
+                    </button>
                 </div>
             )}
 
-            {/* Add/Edit Form */}
+            {/* Statistics */}
+            <div className="plans-stats-grid">
+
+                <div className="plans-stat-card">
+                    <div className="plans-stat-icon purple">
+                        <Dumbbell size={22} />
+                    </div>
+
+                    <div>
+                        <span>Total Plans</span>
+                        <h2>{plans.length}</h2>
+                        <p>All membership plans</p>
+                    </div>
+                </div>
+
+                <div className="plans-stat-card">
+                    <div className="plans-stat-icon green">
+                        <CheckCircle2 size={22} />
+                    </div>
+
+                    <div>
+                        <span>Active Plans</span>
+                        <h2>{activePlans}</h2>
+                        <p>Currently available</p>
+                    </div>
+                </div>
+
+                <div className="plans-stat-card">
+                    <div className="plans-stat-icon orange">
+                        <Clock3 size={22} />
+                    </div>
+
+                    <div>
+                        <span>Inactive Plans</span>
+                        <h2>{inactivePlans}</h2>
+                        <p>Currently unavailable</p>
+                    </div>
+                </div>
+
+            </div>
+
+            {/* Create / Edit Form */}
             {showForm && (
                 <div className="plan-form-card">
 
                     <div className="plan-form-header">
                         <div>
+                            <span className="plans-eyebrow">
+                                PLAN CONFIGURATION
+                            </span>
+
                             <h2>
                                 {editingPlan
                                     ? 'Edit Membership Plan'
-                                    : 'Create Membership Plan'}
+                                    : 'Create New Plan'}
                             </h2>
 
                             <p>
-                                Enter the membership plan details below.
+                                Configure the duration, price and details.
                             </p>
                         </div>
 
@@ -279,7 +365,7 @@ console.log('Membership Plans API Response:', response.data);
 
                             <div className="plan-form-group">
                                 <label htmlFor="planName">
-                                    Plan Name
+                                    Membership Type
                                 </label>
 
                                 <select
@@ -307,7 +393,7 @@ console.log('Membership Plans API Response:', response.data);
                                     type="number"
                                     name="durationDays"
                                     min="1"
-                                    placeholder="Example: 30"
+                                    placeholder="e.g. 30"
                                     value={formData.durationDays}
                                     onChange={handleChange}
                                     required
@@ -325,7 +411,7 @@ console.log('Membership Plans API Response:', response.data);
                                     name="price"
                                     min="0"
                                     step="0.01"
-                                    placeholder="Enter plan price"
+                                    placeholder="Enter price"
                                     value={formData.price}
                                     onChange={handleChange}
                                     required
@@ -341,7 +427,7 @@ console.log('Membership Plans API Response:', response.data);
                                     id="description"
                                     type="text"
                                     name="description"
-                                    placeholder="Enter plan description"
+                                    placeholder="Short plan description"
                                     value={formData.description}
                                     onChange={handleChange}
                                 />
@@ -368,108 +454,157 @@ console.log('Membership Plans API Response:', response.data);
                                 {saving
                                     ? 'Saving...'
                                     : editingPlan
-                                        ? 'Update Plan'
-                                        : 'Create Plan'}
+                                        ? 'Save Changes'
+                                        : 'Create Membership Plan'}
                             </button>
 
                         </div>
 
                     </form>
-
                 </div>
             )}
 
-            {/* Plans List */}
-            <div className="plans-list-header">
-                <div>
-                    <h2>All Membership Plans</h2>
-                    <p>{plans.length} plans found</p>
-                </div>
-            </div>
+            {/* Plans Section */}
+            <div className="plans-section">
 
-            {loading ? (
-                <div className="plans-message">
-                    Loading membership plans...
-                </div>
-            ) : plans.length === 0 ? (
-                <div className="plans-message">
-                    <Dumbbell size={30} />
-                    <h3>No membership plans found</h3>
-                    <p>Create your first membership plan to get started.</p>
-                </div>
-            ) : (
+                <div className="plans-section-header">
+                    <div>
+                        <span className="plans-eyebrow">
+                            SUBSCRIPTION MANAGEMENT
+                        </span>
 
-                <div className="plans-grid">
+                        <h2>All Membership Plans</h2>
 
-                    {plans.map((plan) => (
-                        <div
-                            className="plan-card"
-                            key={plan._id}
+                        <p>
+                            View and manage your available gym packages.
+                        </p>
+                    </div>
+
+                    <span className="plans-count">
+                        {plans.length} Plans
+                    </span>
+                </div>
+
+                {/* Loading */}
+                {loading ? (
+                    <div className="plans-empty-state">
+                        <RefreshCw size={30} className="refresh-spinning" />
+                        <h3>Loading membership plans</h3>
+                        <p>Please wait while we fetch your plans.</p>
+                    </div>
+                ) : plans.length === 0 ? (
+                    /* Empty State */
+                    <div className="plans-empty-state">
+                        <div className="empty-plan-icon">
+                            <Dumbbell size={32} />
+                        </div>
+
+                        <h3>No membership plans yet</h3>
+
+                        <p>
+                            Create your first membership plan to get started.
+                        </p>
+
+                        <button
+                            className="add-plan-btn"
+                            onClick={handleAddPlan}
                         >
+                            <Plus size={18} />
+                            Create First Plan
+                        </button>
+                    </div>
+                ) : (
+                    /* Plan Cards */
+                    <div className="plans-grid">
 
-                            <div className="plan-card-top">
-                                <div className="plan-icon">
-                                    <Dumbbell size={22} />
+                        {plans.map((plan, index) => (
+                            <div
+                                className={`plan-card ${
+                                    plan.isActive ? '' : 'plan-card-inactive'
+                                }`}
+                                key={plan._id}
+                            >
+
+                                <div className="plan-card-top">
+                                    <div className="plan-card-icon">
+                                        <Dumbbell size={23} />
+                                    </div>
+
+                                    <span
+                                        className={`plan-status ${
+                                            plan.isActive
+                                                ? 'active'
+                                                : 'inactive'
+                                        }`}
+                                    >
+                                        <span></span>
+                                        {plan.isActive ? 'Active' : 'Inactive'}
+                                    </span>
                                 </div>
 
-                                <span
-                                    className={`plan-status ${
-                                        plan.isActive ? 'active' : 'inactive'
-                                    }`}
-                                >
-                                    {plan.isActive ? 'Active' : 'Inactive'}
-                                </span>
-                            </div>
+                                <div className="plan-card-content">
+                                    <span className="plan-card-label">
+                                        GYM MEMBERSHIP
+                                    </span>
 
-                            <h3>{plan.planName}</h3>
+                                    <h3>{plan.planName}</h3>
 
-                            <div className="plan-price">
-                                ₹{Number(plan.price).toLocaleString('en-IN')}
-                            </div>
+                                    <div className="plan-price">
+                                        <span>₹</span>
+                                        {Number(plan.price).toLocaleString('en-IN')}
+                                    </div>
 
-                            <p className="plan-duration">
-                                {plan.durationDays} days
-                            </p>
+                                    <div className="plan-duration">
+                                        <CalendarDays size={16} />
+                                        {plan.durationDays} Days Membership
+                                    </div>
 
-                            <p className="plan-description">
-                                {plan.description || 'No description available.'}
-                            </p>
+                                    <div className="plan-card-divider"></div>
 
-                            <div className="plan-card-actions">
+                                    <div className="plan-description">
+                                        <Sparkles size={16} />
+                                        <p>
+                                            {plan.description ||
+                                                'Enjoy access to our gym facilities.'}
+                                        </p>
+                                    </div>
+                                </div>
 
-                                <button
-                                    className="edit-plan-btn"
-                                    onClick={() => handleEditPlan(plan)}
-                                >
-                                    <Pencil size={15} />
-                                    Edit
-                                </button>
+                                <div className="plan-card-actions">
 
-                                {plan.isActive ? (
                                     <button
-                                        className="deactivate-plan-btn"
-                                        onClick={() => handleDeactivate(plan)}
+                                        className="edit-plan-btn"
+                                        onClick={() => handleEditPlan(plan)}
                                     >
-                                        <Power size={15} />
-                                        Deactivate
+                                        <Pencil size={16} />
+                                        Edit Plan
                                     </button>
-                                ) : (
-                                    <button
-                                        className="activate-plan-btn"
-                                        onClick={() => handleActivate(plan)}
-                                    >
-                                        <Power size={15} />
-                                        Activate
-                                    </button>
-                                )}
+
+                                    {plan.isActive ? (
+                                        <button
+                                            className="deactivate-plan-btn"
+                                            onClick={() => handleDeactivate(plan)}
+                                        >
+                                            <Power size={16} />
+                                        </button>
+                                    ) : (
+                                        <button
+                                            className="activate-plan-btn"
+                                            onClick={() => handleActivate(plan)}
+                                        >
+                                            <Power size={16} />
+                                            Activate
+                                        </button>
+                                    )}
+
+                                </div>
 
                             </div>
+                        ))}
 
-                        </div>
-                    ))}
-
-                </div>
-            )}
+                    </div>
+                )}
+            </div>
 
         </div>
     );
