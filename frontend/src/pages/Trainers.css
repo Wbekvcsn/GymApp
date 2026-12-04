@@ -240,8 +240,10 @@
     box-shadow: 0 7px 18px rgba(25, 40, 25, 0.08);
 }
 
+/* Trainer Photo - Full Image Visible */
 .trainer-photo {
-    height: 185px;
+    width: 100%;
+    height: 230px;
     background: #f0f5e9;
     display: flex;
     justify-content: center;
@@ -253,7 +255,8 @@
 .trainer-photo img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
+    object-position: center;
     display: block;
 }
 

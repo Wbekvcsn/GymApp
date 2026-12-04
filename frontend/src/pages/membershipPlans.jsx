@@ -8,7 +8,6 @@ import {
     X,
     Dumbbell,
     CalendarDays,
-    IndianRupee,
     CheckCircle2,
     Clock3,
     Sparkles
@@ -17,9 +16,16 @@ import {
 import API from '../services/api';
 import './membershipPlans.css';
 
+const planDurations = {
+    Monthly: 30,
+    Quarterly: 90,
+    'Half-Yearly': 180,
+    Yearly: 360
+};
+
 const initialForm = {
     planName: 'Monthly',
-    durationDays: '',
+    durationDays: 30,
     price: '',
     description: ''
 };
@@ -75,6 +81,15 @@ function MembershipPlans() {
     const handleChange = (e) => {
         const { name, value } = e.target;
 
+        if (name === 'planName') {
+            setFormData(prev => ({
+                ...prev,
+                planName: value,
+                durationDays: planDurations[value]
+            }));
+            return;
+        }
+
         setFormData(prev => ({
             ...prev,
             [name]: value
@@ -96,7 +111,7 @@ function MembershipPlans() {
 
         setFormData({
             planName: plan.planName,
-            durationDays: plan.durationDays,
+            durationDays: planDurations[plan.planName],
             price: plan.price,
             description: plan.description || ''
         });
@@ -110,18 +125,25 @@ function MembershipPlans() {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        const duration = Number(formData.durationDays);
+        // Confirmation before creating or updating
+        const confirmMessage = editingPlan
+            ? 'Are you sure you want to update this membership plan?'
+            : 'Are you sure you want to add this membership plan?';
+
+        const confirmed = window.confirm(confirmMessage);
+
+        if (!confirmed) return;
+
+        const duration = planDurations[formData.planName];
         const price = Number(formData.price);
 
         if (
-            !formData.durationDays ||
-            !formData.price ||
-            !Number.isFinite(duration) ||
+            !duration ||
+            formData.price === '' ||
             !Number.isFinite(price) ||
-            duration <= 0 ||
             price < 0
         ) {
-            setError('Please enter a valid duration and price.');
+            setError('Please enter a valid price.');
             return;
         }
 
@@ -392,11 +414,9 @@ function MembershipPlans() {
                                     id="durationDays"
                                     type="number"
                                     name="durationDays"
-                                    min="1"
-                                    placeholder="e.g. 30"
                                     value={formData.durationDays}
-                                    onChange={handleChange}
-                                    required
+                                    disabled
+                                    readOnly
                                 />
                             </div>
 
@@ -517,7 +537,7 @@ function MembershipPlans() {
                     /* Plan Cards */
                     <div className="plans-grid">
 
-                        {plans.map((plan, index) => (
+                        {plans.map(plan => (
                             <div
                                 className={`plan-card ${
                                     plan.isActive ? '' : 'plan-card-inactive'

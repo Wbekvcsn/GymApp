@@ -3,10 +3,7 @@ import axios from 'axios';
 
 const API = axios.create({
     baseURL: 'http://localhost:3000/api',
-    withCredentials: true,
-    headers: {
-        'Content-Type': 'application/json'
-    }
+    withCredentials: true
 });
 
 API.interceptors.request.use(
@@ -15,6 +12,13 @@ API.interceptors.request.use(
 
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;
+        }
+
+        // Remove JSON Content-Type for FormData requests.
+        if (config.data instanceof FormData) {
+            delete config.headers['Content-Type'];
+        } else if (config.data) {
+            config.headers['Content-Type'] = 'application/json';
         }
 
         return config;

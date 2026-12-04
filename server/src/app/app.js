@@ -8,7 +8,7 @@ const cors = require('cors');
 const app = express();
 
 app.use(cors({
-    origin:process.env,
+    origin:process.env.SERVER,
     credentials: true
 }));
 

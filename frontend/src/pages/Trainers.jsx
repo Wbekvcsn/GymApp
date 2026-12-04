@@ -6,29 +6,34 @@ import {
     Pencil,
     X,
     UserX,
-    Users
+    Users,
+    Upload
 } from 'lucide-react';
 
 import API from '../services/api';
 import './Trainers.css';
 
+const initialForm = {
+    name: '',
+    specialization: '',
+    experience: '',
+    aadhaarNumber: '',
+    panNumber: '',
+    description: ''
+};
+
 function Trainers() {
     const [trainers, setTrainers] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
     const [showForm, setShowForm] = useState(false);
     const [editingId, setEditingId] = useState(null);
 
-    const initialForm = {
-        name: '',
-        photo: '',
-        specialization: '',
-        experience: '',
-        description: ''
-    };
-
     const [form, setForm] = useState(initialForm);
+    const [photoFile, setPhotoFile] = useState(null);
+    const [photoPreview, setPhotoPreview] = useState('');
 
     // Fetch trainers
     const fetchTrainers = async () => {
@@ -58,7 +63,7 @@ function Trainers() {
         fetchTrainers();
     }, []);
 
-    // Handle form input
+    // Handle text inputs
     const handleChange = (e) => {
         const { name, value } = e.target;
 
@@ -68,10 +73,41 @@ function Trainers() {
         }));
     };
 
+    // Handle photo selection
+    const handlePhotoChange = (e) => {
+        const file = e.target.files[0];
+
+        if (!file) return;
+
+        const allowedTypes = [
+            'image/jpeg',
+            'image/png',
+            'image/webp'
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+            setError('Please select a JPG, PNG or WEBP image.');
+            e.target.value = '';
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            setError('Image size must be less than 5 MB.');
+            e.target.value = '';
+            return;
+        }
+
+        setPhotoFile(file);
+        setPhotoPreview(URL.createObjectURL(file));
+        setError('');
+    };
+
     // Open add form
     const handleAdd = () => {
         setEditingId(null);
         setForm(initialForm);
+        setPhotoFile(null);
+        setPhotoPreview('');
         setMessage('');
         setError('');
         setShowForm(true);
@@ -83,11 +119,15 @@ function Trainers() {
 
         setForm({
             name: trainer.name || '',
-            photo: trainer.photo || '',
             specialization: trainer.specialization || '',
             experience: trainer.experience ?? '',
+            aadhaarNumber: '',
+            panNumber: '',
             description: trainer.description || ''
         });
+
+        setPhotoFile(null);
+        setPhotoPreview(trainer.photo || '');
 
         setMessage('');
         setError('');
@@ -98,14 +138,51 @@ function Trainers() {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
+        const aadhaar = form.aadhaarNumber.trim();
+        const pan = form.panNumber.trim().toUpperCase();
+
+        if (!editingId || aadhaar) {
+            if (!/^\d{12}$/.test(aadhaar)) {
+                setError('Please enter a valid 12-digit Aadhaar number.');
+                return;
+            }
+        }
+
+        if (!editingId || pan) {
+            if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) {
+                setError('Please enter a valid PAN number.');
+                return;
+            }
+        }
+
+        if (!editingId && !photoFile) {
+            setError('Please upload a trainer photo.');
+            return;
+        }
+
         try {
+            setSaving(true);
             setError('');
             setMessage('');
 
-            const trainerData = {
-                ...form,
-                experience: Number(form.experience)
-            };
+            const trainerData = new FormData();
+
+            trainerData.append('name', form.name);
+            trainerData.append('specialization', form.specialization);
+            trainerData.append('experience', Number(form.experience));
+            trainerData.append('description', form.description);
+
+            if (aadhaar) {
+                trainerData.append('aadhaarNumber', aadhaar);
+            }
+
+            if (pan) {
+                trainerData.append('panNumber', pan);
+            }
+
+            if (photoFile) {
+                trainerData.append('photo', photoFile);
+            }
 
             if (editingId) {
                 await API.put(
@@ -115,21 +192,29 @@ function Trainers() {
 
                 setMessage('Trainer updated successfully');
             } else {
-                await API.post('/admin/trainers', trainerData);
+                await API.post(
+                    '/admin/trainers',
+                    trainerData
+                );
 
                 setMessage('Trainer added successfully');
             }
 
             setForm(initialForm);
+            setPhotoFile(null);
+            setPhotoPreview('');
             setEditingId(null);
             setShowForm(false);
 
             await fetchTrainers();
+
         } catch (err) {
             setError(
                 err.response?.data?.message ||
                 'Something went wrong'
             );
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -160,10 +245,14 @@ function Trainers() {
         }
     };
 
+    // Close form
     const handleCancel = () => {
         setShowForm(false);
         setEditingId(null);
         setForm(initialForm);
+        setPhotoFile(null);
+        setPhotoPreview('');
+        setError('');
     };
 
     return (
@@ -256,14 +345,116 @@ function Trainers() {
                             </div>
 
                             <div className="trainer-input-group">
-                                <label>Photo URL</label>
+                                <label>Aadhaar Number</label>
                                 <input
-                                    type="url"
-                                    name="photo"
-                                    value={form.photo}
+                                    type="password"
+                                    name="aadhaarNumber"
+                                    value={form.aadhaarNumber}
                                     onChange={handleChange}
-                                    placeholder="https://example.com/photo.jpg"
+                                    placeholder={
+                                        editingId
+                                            ? 'Leave blank to keep existing'
+                                            : 'Enter 12-digit Aadhaar'
+                                    }
+                                    inputMode="numeric"
+                                    maxLength="12"
+                                    autoComplete="off"
+                                    required={!editingId}
                                 />
+                            </div>
+
+                            <div className="trainer-input-group">
+                                <label>PAN Number</label>
+                                <input
+                                    type="text"
+                                    name="panNumber"
+                                    value={form.panNumber}
+                                    onChange={handleChange}
+                                    placeholder={
+                                        editingId
+                                            ? 'Leave blank to keep existing'
+                                            : 'Enter PAN number'
+                                    }
+                                    maxLength="10"
+                                    style={{ textTransform: 'uppercase' }}
+                                    autoComplete="off"
+                                    required={!editingId}
+                                />
+                            </div>
+
+                            {/* Trainer Photo Upload */}
+                            <div className="trainer-input-group">
+                                <label>Trainer Photo</label>
+
+                                <input
+                                    id="trainerPhoto"
+                                    type="file"
+                                    accept=".jpg,.jpeg,.png,.webp"
+                                    onChange={handlePhotoChange}
+                                    hidden
+                                />
+
+                                <label
+                                    htmlFor="trainerPhoto"
+                                    className="trainer-photo-upload"
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        gap: '10px',
+                                        padding: '12px',
+                                        minHeight: '48px',
+                                        cursor: 'pointer',
+                                        overflow: 'hidden'
+                                    }}
+                                >
+                                    <Upload size={18} />
+                                    <span>Choose Trainer Photo</span>
+                                </label>
+
+                                <small
+                                    style={{
+                                        display: 'block',
+                                        marginTop: '8px',
+                                        overflowWrap: 'anywhere'
+                                    }}
+                                >
+                                    {photoFile
+                                        ? `Selected: ${photoFile.name}`
+                                        : editingId
+                                            ? 'Choose a new photo or keep the existing one.'
+                                            : 'No image selected.'}
+                                </small>
+
+                                <small>
+                                    JPG, PNG or WEBP. Maximum 5 MB.
+                                </small>
+
+                                {photoPreview && (
+                                    <div
+                                        className="trainer-photo-preview"
+                                        style={{
+                                            width: '110px',
+                                            height: '110px',
+                                            marginTop: '12px',
+                                            borderRadius: '10px',
+                                            overflow: 'hidden',
+                                            border: '1px solid #b6f23a',
+                                            flexShrink: 0
+                                        }}
+                                    >
+                                        <img
+                                            src={photoPreview}
+                                            alt="Trainer preview"
+                                            style={{
+                                                width: '100%',
+                                                height: '100%',
+                                                objectFit: 'cover',
+                                                display: 'block'
+                                            }}
+                                        />
+                                    </div>
+                                )}
                             </div>
 
                             <div className="trainer-input-group full-width">
@@ -285,6 +476,7 @@ function Trainers() {
                                 type="button"
                                 className="cancel-trainer-btn"
                                 onClick={handleCancel}
+                                disabled={saving}
                             >
                                 Cancel
                             </button>
@@ -292,8 +484,13 @@ function Trainers() {
                             <button
                                 type="submit"
                                 className="save-trainer-btn"
+                                disabled={saving}
                             >
-                                {editingId ? 'Update Trainer' : 'Save Trainer'}
+                                {saving
+                                    ? 'Saving...'
+                                    : editingId
+                                        ? 'Update Trainer'
+                                        : 'Save Trainer'}
                             </button>
                         </div>
 
